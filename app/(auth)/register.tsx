@@ -8,7 +8,7 @@ import { useAuthStore } from '@/store/useAuthStore';
 import { colors } from '@/theme/colors';
 
 export default function RegisterScreen() {
-  const setUser = useAuthStore((s) => s.setUser);
+  const signUp = useAuthStore((s) => s.signUp);
   const [name, setName] = useState('');
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
@@ -22,19 +22,27 @@ export default function RegisterScreen() {
       return;
     }
 
+    if (password.length < 6) {
+      setError('Password must be at least 6 characters.');
+      return;
+    }
+
     setLoading(true);
     setError('');
-    await new Promise((r) => setTimeout(r, 800));
 
-    setUser({
-      id: 'new-user',
-      name: name.trim(),
-      username: username.trim().replace(/^@/, ''),
-      email: email.trim(),
-    });
-
-    setLoading(false);
-    router.replace('/(tabs)/home');
+    try {
+      await signUp({
+        name: name.trim(),
+        username: username.trim().replace(/^@/, '').toLowerCase(),
+        email: email.trim().toLowerCase(),
+        password,
+      });
+      router.replace('/(tabs)/home');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Registration failed');
+    } finally {
+      setLoading(false);
+    }
   };
 
   const inputTheme = {

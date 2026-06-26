@@ -2,10 +2,23 @@ import { formatDistanceToNow } from 'date-fns';
 import type { PostWithMeta } from '@/types';
 
 export function formatPostDate(date: string | Date): string {
-  if (typeof date === 'string' && !date.includes('T') && date.length < 12) {
-    return date;
+  if (date instanceof Date) {
+    if (Number.isNaN(date.getTime())) return '';
+    return formatDistanceToNow(date, { addSuffix: true });
   }
-  return formatDistanceToNow(new Date(date), { addSuffix: true });
+
+  if (!date) return '';
+
+  // ISO timestamps from raw DB rows
+  if (date.includes('T')) {
+    const parsed = new Date(date);
+    if (!Number.isNaN(parsed.getTime())) {
+      return formatDistanceToNow(parsed, { addSuffix: true });
+    }
+  }
+
+  // Already human-readable from the web API (e.g. "about 2 hours ago")
+  return date;
 }
 
 export function extractHashtags(content: string): string[] {

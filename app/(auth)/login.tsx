@@ -9,7 +9,7 @@ import { useAuthStore } from '@/store/useAuthStore';
 import { colors } from '@/theme/colors';
 
 export default function LoginScreen() {
-  const setUser = useAuthStore((s) => s.setUser);
+  const signIn = useAuthStore((s) => s.signIn);
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -24,18 +24,15 @@ export default function LoginScreen() {
     setLoading(true);
     setError('');
 
-    // Demo login — wire to /api/auth when backend is reachable
-    await new Promise((r) => setTimeout(r, 800));
-
-    setUser({
-      id: 'demo-user',
-      name: 'Demo User',
-      username: identifier.includes('@') ? identifier.split('@')[0] : identifier,
-      email: identifier.includes('@') ? identifier : `${identifier}@garjanaa.in`,
-    });
-
-    setLoading(false);
-    router.replace('/(tabs)/home');
+    try {
+      await signIn(identifier.trim(), password);
+      router.replace('/(tabs)/home');
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'CredentialsSignin';
+      setError(message);
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (

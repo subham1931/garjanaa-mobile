@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { View, Text, Pressable } from 'react-native';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import GarjanaAvatar from '@/components/ui/GarjanaAvatar';
-import { formatCount } from '@/lib/utils';
+import { formatCount, formatPostDate } from '@/lib/utils';
+import { toggleBookmark, toggleLike, toggleRepost } from '@/lib/api';
 import { colors } from '@/theme/colors';
 import clsx from 'clsx';
 import type { PostWithMeta } from '@/types';
@@ -10,6 +11,7 @@ import type { PostWithMeta } from '@/types';
 interface PostCardProps {
   post: PostWithMeta;
   onPress?: () => void;
+  onUpdated?: () => void;
 }
 
 function ActionButton({
@@ -41,24 +43,69 @@ function ActionButton({
   );
 }
 
-export default function PostCard({ post, onPress }: PostCardProps) {
+export default function PostCard({ post, onPress, onUpdated }: PostCardProps) {
   const [liked, setLiked] = useState(post.isLiked ?? false);
   const [likeCount, setLikeCount] = useState(post.likes);
   const [reposted, setReposted] = useState(post.isReposted ?? false);
   const [repostCount, setRepostCount] = useState(post.reposts);
   const [bookmarked, setBookmarked] = useState(post.isBookmarked ?? false);
+  const [busy, setBusy] = useState(false);
 
-  const handleLike = () => {
+  const handleLike = async () => {
+    if (busy) return;
+    setBusy(true);
+    const prevLiked = liked;
+    const prevCount = likeCount;
     setLiked(!liked);
     setLikeCount((c) => (liked ? c - 1 : c + 1));
+    try {
+      const result = await toggleLike(post.id);
+      setLiked(result.liked);
+      setLikeCount(result.likeCount);
+      onUpdated?.();
+    } catch {
+      setLiked(prevLiked);
+      setLikeCount(prevCount);
+    } finally {
+      setBusy(false);
+    }
   };
 
-  const handleRepost = () => {
+  const handleRepost = async () => {
+    if (busy) return;
+    setBusy(true);
+    const prevReposted = reposted;
+    const prevCount = repostCount;
     setReposted(!reposted);
     setRepostCount((c) => (reposted ? c - 1 : c + 1));
+    try {
+      const result = await toggleRepost(post.id);
+      setReposted(result.reposted);
+      setRepostCount(result.repostCount);
+      onUpdated?.();
+    } catch {
+      setReposted(prevReposted);
+      setRepostCount(prevCount);
+    } finally {
+      setBusy(false);
+    }
   };
 
-  const handleBookmark = () => setBookmarked(!bookmarked);
+  const handleBookmark = async () => {
+    if (busy) return;
+    setBusy(true);
+    const prev = bookmarked;
+    setBookmarked(!bookmarked);
+    try {
+      const result = await toggleBookmark(post.id);
+      setBookmarked(result.bookmarked);
+      onUpdated?.();
+    } catch {
+      setBookmarked(prev);
+    } finally {
+      setBusy(false);
+    }
+  };
 
   return (
     <Pressable
@@ -75,7 +122,9 @@ export default function PostCard({ post, onPress }: PostCardProps) {
             <MaterialIcons name="verified" size={14} color={colors.saffron} />
           )}
           <Text className="font-inter text-muted text-sm">@{post.author.username}</Text>
-          <Text className="font-inter text-muted text-sm">· {post.createdAt}</Text>
+          <Text className="font-inter text-muted text-sm">
+            · {formatPostDate(post.createdAt)}
+          </Text>
         </View>
 
         <Text className="font-inter text-[15px] leading-5 dark:text-gray-100 mb-3">

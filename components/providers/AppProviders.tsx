@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { PaperProvider } from 'react-native-paper';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import AuthProvider from '@/components/providers/AuthProvider';
 import { useTheme } from '@/hooks/useTheme';
 import { darkPaperTheme, lightPaperTheme } from '@/theme/paperTheme';
 
@@ -30,7 +31,7 @@ export default function AppProviders({ children }: { children: React.ReactNode }
           ),
         }}
       >
-        {children}
+        <AuthProvider>{children}</AuthProvider>
       </PaperProvider>
     </QueryClientProvider>
   );

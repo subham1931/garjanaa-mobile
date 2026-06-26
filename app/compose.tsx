@@ -1,21 +1,39 @@
 import { useState } from 'react';
-import { View, Text, Pressable, KeyboardAvoidingView, Platform } from 'react-native';
+import { View, Text, Pressable, KeyboardAvoidingView, Platform, Alert } from 'react-native';
 import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { TextInput } from 'react-native-paper';
+import { useQueryClient } from '@tanstack/react-query';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import GarjanaButton from '@/components/ui/GarjanaButton';
 import GarjanaAvatar from '@/components/ui/GarjanaAvatar';
+import { createPost } from '@/lib/api';
 import { useAuthStore } from '@/store/useAuthStore';
 import { colors } from '@/theme/colors';
 
 export default function ComposeScreen() {
   const user = useAuthStore((s) => s.user);
+  const queryClient = useQueryClient();
   const [content, setContent] = useState('');
+  const [loading, setLoading] = useState(false);
   const maxLength = 280;
 
-  const handlePost = () => {
-    router.back();
+  const handlePost = async () => {
+    if (!content.trim()) return;
+
+    setLoading(true);
+    try {
+      await createPost(content.trim());
+      await queryClient.invalidateQueries({ queryKey: ['feed'] });
+      router.back();
+    } catch (err) {
+      Alert.alert(
+        'Could not post',
+        err instanceof Error ? err.message : 'Something went wrong. Try again.'
+      );
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -32,6 +50,7 @@ export default function ComposeScreen() {
           <GarjanaButton
             onPress={handlePost}
             disabled={!content.trim()}
+            loading={loading}
             style={{ minWidth: 72 }}
           >
             Post
@@ -39,7 +58,7 @@ export default function ComposeScreen() {
         </View>
 
         <View className="flex-row gap-3 p-4 flex-1">
-          {user && <GarjanaAvatar name={user.name} size={44} />}
+          {user && <GarjanaAvatar name={user.name} src={user.image} size={44} />}
           <TextInput
             value={content}
             onChangeText={setContent}
